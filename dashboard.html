@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Automated Attendance System Using AI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #333;
+            min-height: 100vh;
+        }
+        
+        .navbar {
+            background: linear-gradient(120deg, #2c3e50, #34495e);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            margin-bottom: 1.5rem;
+            transition: transform 0.2s;
+        }
+        
+        .card:hover {
+            transform: translateY(-2px);
+        }
+        
+        .card-header {
+            background: linear-gradient(120deg, #2c3e50, #34495e);
+            color: white;
+            border-radius: 10px 10px 0 0 !important;
+            font-weight: 600;
+            padding: 1rem 1.25rem;
+            font-size: 1.1rem;
+        }
+        
+        /* Status colors */
+        .present-status {
+            background-color: rgba(15, 231, 123, 0.15);
+            color: #27ae60;
+            font-weight: 500;
+            padding: 0.35em 0.65em;
+            border-radius: 4px;
+            border: 1px solid #27ae60;
+        }
+        
+        .absent-status {
+            background-color: rgba(231, 76, 60, 0.15);
+            color: #c0392b;
+            font-weight: 500;
+            padding: 0.35em 0.65em;
+            border-radius: 4px;
+            border: 1px solid #c0392b;
+        }
+        
+        .unknown-status {
+            background-color: rgba(149, 165, 166, 0.15);
+            color: #7f8c8d;
+            font-weight: 500;
+            padding: 0.35em 0.65em;
+            border-radius: 4px;
+            border: 1px solid #7f8c8d;
+        }
+        
+        .stats-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+        
+        .stats-label {
+            color: #7f8c8d;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        
+        .stats-icon {
+            font-size: 2.5rem;
+            color: #3498db;
+            margin-bottom: 0.5rem;
+        }
+        
+        .date-selector {
+            max-width: 250px;
+        }
+        
+        .attendance-table th {
+            border-top: none;
+            font-weight: 600;
+            color: #2c3e50;
+            background-color: #ecf0f1;
+            padding: 1rem 0.75rem;
+        }
+        
+        .attendance-table td {
+            padding: 1rem 0.75rem;
+            vertical-align: middle;
+        }
+        
+        .student-name {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .filter-buttons .btn {
+            border-radius: 6px;
+            margin-right: 5px;
+            margin-bottom: 5px;
+            font-size: 0.85rem;
+            padding: 0.4rem 0.8rem;
+        }
+        
+        .table-responsive {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        
+        .container {
+            max-width: 1400px;
+        }
+        
+        .system-status {
+            background: linear-gradient(120deg, #2c3e50, #34495e);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 1.5rem;
+            font-size: 1rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        
+        .status-online {
+            background-color: rgba(0, 225, 94, 1);
+            box-shadow: 0 0 8px #2ecc71;
+        }
+        
+        .status-offline {
+            background-color: #e74c3c;
+            box-shadow: 0 0 8px #e74c3c;
+        }
+        
+        .btn-action {
+            padding: 0.3rem 0.6rem;
+            font-size: 0.8rem;
+            border-radius: 4px;
+        }
+        
+        .page-header {
+            border-bottom: 1px solid #e9ecef;
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        
+        .last-updated {
+            font-size: 0.9rem;
+            color: #ecf0f1;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+        }
+        
+        .current-time {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #ecf0f1;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            margin-left: 10px;
+        }
+        
+        .system-info {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .date-info {
+            background: linear-gradient(120deg, #3498db, #2980b9);
+            color: white;
+            padding: 0.75rem 1.25rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-size: 0.95rem;
+        }
+        
+        .status-item {
+            display: flex;
+            align-items: center;
+            margin-right: 20px;
+        }
+        
+        .status-text {
+            font-weight: 600;
+        }
+        
+        .server-time {
+            background: rgba(52, 152, 219, 0.2);
+            padding: 0.3rem 0.8rem;
+            border-radius: 15px;
+            font-size: 0.85rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .date-navigation {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+        
+        .data-source-badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            margin-left: 10px;
+        }
+        
+        .today-badge {
+            background-color: #46dd69ff;
+        }
+        
+        .csv-badge {
+            background-color: #17a2b8;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 400px;
+            width: 100%;
+        }
+        
+        .plot-controls {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .plot-type-btn {
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-robot me-2"></i>Automated Attendance System Using AI
+            </a>
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text me-3">Welcome, {{ name }}</span>
+                <a class="btn btn-outline-light btn-sm" href="{{ url_for('logout') }}">
+                    <i class="fas fa-sign-out-alt me-1"></i>Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container py-4">
+        <!-- System Status -->
+        <div class="system-status">
+            <div class="d-flex justify-content-between align-items-center flex-wrap">
+                <div class="system-info">
+                    <div class="status-item">
+                        <i class="fas fa-circle status-indicator status-online"></i>
+                        <span class="status-text">System Status:</span>
+                        <span id="system-status-text" class="ms-2">Checking...</span>
+                    </div>
+                    <div class="status-item">
+                        <i class="fas fa-database me-2"></i>
+                        <span id="database-status">Database: Checking...</span>
+                    </div>
+                    <div class="status-item">
+                        <i class="fas fa-brain me-2"></i>
+                        <span id="model-status">AI Model: Checking...</span>
+                    </div>
+                    <div class="status-item">
+                        <i class="fas fa-file-csv me-2"></i>
+                        <span id="csv-status">CSV Files: Checking...</span>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center">
+                    <div class="server-time">
+                        <i class="fas fa-clock me-1"></i>
+                        Server: <span id="server-time">--:--:--</span>
+                    </div>
+                    <div class="last-updated ms-3">
+                        <i class="fas fa-sync-alt me-1"></i>
+                        Updated: <span id="update-time">--:--:--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attendance Visualization -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0"><i class="fas fa-chart-scatter me-2"></i>Attendance Visualization</h5>
+                        <div class="plot-controls">
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-outline-primary btn-sm plot-type-btn active" data-plot-type="overall">
+                                    Overall Trend
+                                </button>
+                                <button type="button" class="btn btn-outline-primary btn-sm plot-type-btn" data-plot-type="student">
+                                    Student Pattern
+                                </button>
+                            </div>
+                            <button type="button" class="btn btn-outline-success btn-sm" id="refresh-plot-btn">
+                                <i class="fas fa-sync-alt"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="attendancePlot"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Current Date Info -->
+        <div class="date-info">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h5 class="mb-1"><i class="fas fa-calendar-day me-2"></i>Selected Date</h5>
+                    <p class="mb-0" id="current-date-display">Loading date information...</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <div class="d-flex justify-content-md-end gap-2 align-items-center flex-wrap">
+                        <div class="date-navigation">
+                            <button class="btn btn-light" id="prev-day-btn" title="Previous Day">
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                            <div class="input-group date-selector">
+                                <span class="input-group-text bg-white"><i class="fas fa-calendar-alt text-dark"></i></span>
+                                <select class="form-control border-start-0" id="date-selector">
+                                    <option value="">Loading dates...</option>
+                                </select>
+                            </div>
+                            <button class="btn btn-light" id="next-day-btn" title="Next Day">
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </div>
+                        <button class="btn btn-success" id="download-csv-btn">
+                            <i class="fas fa-download me-1"></i>Export CSV
+                        </button>
+                        <button class="btn btn-outline-light" id="refresh-btn">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Source Info -->
+        <div class="alert alert-info d-flex align-items-center" id="data-source-info">
+            <i class="fas fa-info-circle me-2"></i>
+            <span id="data-source-text">Loading data source information...</span>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3 col-6 mb-3">
+                <div class="card h-100 text-center">
+                    <div class="card-body py-4">
+                        <div class="stats-icon text-success">
+                            <i class="fas fa-user-check"></i>
+                        </div>
+                        <div class="stats-number" id="present-count">0</div>
+                        <div class="stats-label">Present</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6 mb-3">
+                <div class="card h-100 text-center">
+                    <div class="card-body py-4">
+                        <div class="stats-icon text-danger">
+                            <i class="fas fa-user-times"></i>
+                        </div>
+                        <div class="stats-number" id="absent-count">0</div>
+                        <div class="stats-label">Absent</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6 mb-3">
+                <div class="card h-100 text-center">
+                    <div class="card-body py-4">
+                        <div class="stats-icon text-secondary">
+                            <i class="fas fa-question-circle"></i>
+                        </div>
+                        <div class="stats-number" id="unknown-count">0</div>
+                        <div class="stats-label">Unknown</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6 mb-3">
+                <div class="card h-100 text-center">
+                    <div class="card-body py-4">
+                        <div class="stats-icon text-primary">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="stats-number" id="total-count">0</div>
+                        <div class="stats-label">Total Students</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Filter Buttons -->
+        <div class="row mb-3">
+            <div class="col-12">
+                <div class="d-flex flex-wrap filter-buttons">
+                    <button class="btn btn-primary active" data-status="all">All Records</button>
+                    <button class="btn btn-outline-primary" data-status="Present">Present</button>
+                    <button class="btn btn-outline-primary" data-status="Absent">Absent</button>
+                    <button class="btn btn-outline-primary" data-status="Unknown">Unknown</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attendance Table -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0"><i class="fas fa-table me-2"></i>Attendance Records</h5>
+                        <div>
+                            <span class="badge bg-primary fs-6 me-2" id="record-count">0 records</span>
+                            <span class="badge data-source-badge" id="data-source-badge">Source</span>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover attendance-table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Student Name</th>
+                                        <th>Status</th>
+                                        <th>Time</th>
+                                        <th>Date</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="attendance-data">
+                                    <tr>
+                                        <td colspan="5" class="text-center py-5">
+                                            <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                                <span class="visually-hidden">Loading...</span>
+                                            </div>
+                                            <span class="ms-2">Loading attendance data...</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+    $(document).ready(function() {
+        // Format options for date display
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        
+        // Store data
+        let currentDate = '';
+        let availableDates = [];
+        let attendancePlot = null;
+        let currentPlotType = 'overall';
+
+        // Update server time
+        function updateServerTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString();
+            const dateString = now.toLocaleDateString('en-US', options);
+            $('#server-time').text(timeString);
+        }
+
+        // Update last updated time
+        function updateLastRefreshedTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString();
+            $('#update-time').text(timeString);
+        }
+
+        // Check system status
+        function checkSystemStatus() {
+            $.getJSON('/system_status')
+                .done(function(status) {
+                    let statusText = '';
+                    let statusClass = 'status-online';
+                    
+                    if (status.database_connected && status.trained_model_exists) {
+                        statusText = 'All Systems Operational';
+                        statusClass = 'status-online';
+                        $('#system-status-text').html('<span class="text-success">' + statusText + '</span>');
+                    } else {
+                        statusText = 'System Issues Detected';
+                        statusClass = 'status-offline';
+                        $('#system-status-text').html('<span class="text-warning">' + statusText + '</span>');
+                    }
+                    
+                    // Update database status
+                    if (status.database_connected) {
+                        $('#database-status').html('<span class="text-success">Database: Connected</span>');
+                    } else {
+                        $('#database-status').html('<span class="text-danger">Database: Disconnected</span>');
+                    }
+                    
+                    // Update model status
+                    if (status.trained_model_exists) {
+                        $('#model-status').html('<span class="text-success">AI Model: Loaded</span>');
+                    } else {
+                        $('#model-status').html('<span class="text-danger">AI Model: Not Found</span>');
+                    }
+                    
+                    // Update CSV status
+                    $('#csv-status').html('<span class="text-success">CSV Files: ' + status.csv_files_count + ' found</span>');
+                    
+                    // Update status indicator
+                    $('.status-indicator').removeClass('status-online status-offline').addClass(statusClass);
+                })
+                .fail(function() {
+                    $('#system-status-text').html('<span class="text-danger">Status Check Failed</span>');
+                    $('#database-status').html('<span class="text-danger">Database: Check Failed</span>');
+                    $('#model-status').html('<span class="text-danger">AI Model: Check Failed</span>');
+                    $('#csv-status').html('<span class="text-danger">CSV Files: Check Failed</span>');
+                    $('.status-indicator').removeClass('status-online').addClass('status-offline');
+                });
+        }
+
+        // Load plot data and render chart
+        function loadAttendancePlot() {
+            $.getJSON('/attendance_plot_data')
+                .done(function(plotData) {
+                    renderAttendancePlot(plotData);
+                })
+                .fail(function(xhr, status, error) {
+                    console.error('Error loading plot data:', error);
+                    $('#attendancePlot').replaceWith('<div class="alert alert-danger text-center">Error loading visualization data</div>');
+                });
+        }
+
+        // Render attendance plot based on current plot type
+        function renderAttendancePlot(plotData) {
+            const ctx = document.getElementById('attendancePlot').getContext('2d');
+            
+            // Destroy existing chart if it exists
+            if (attendancePlot) {
+                attendancePlot.destroy();
+            }
+            
+            if (currentPlotType === 'overall') {
+                // Overall trend scatter plot
+                attendancePlot = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: plotData.dates,
+                        datasets: [
+                            {
+                                label: 'Present Students',
+                                data: plotData.present_count,
+                                borderColor: '#27ae60',
+                                backgroundColor: 'rgba(39, 174, 96, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.4,
+                                fill: true
+                            },
+                            {
+                                label: 'Absent Students',
+                                data: plotData.absent_count,
+                                borderColor: '#e74c3c',
+                                backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.4,
+                                fill: true
+                            },
+                            {
+                                label: 'Attendance Rate %',
+                                data: plotData.attendance_rate,
+                                borderColor: '#3498db',
+                                backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.4,
+                                fill: false,
+                                yAxisID: 'y1'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Number of Students'
+                                }
+                            },
+                            y1: {
+                                beginAtZero: true,
+                                max: 100,
+                                position: 'right',
+                                title: {
+                                    display: true,
+                                    text: 'Attendance Rate %'
+                                },
+                                grid: {
+                                    drawOnChartArea: false
+                                }
+                            }
+                        },
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: 'Overall Attendance Trend'
+                            },
+                            tooltip: {
+                                mode: 'index',
+                                intersect: false
+                            }
+                        }
+                    }
+                });
+            } else {
+                // Student pattern scatter plot
+                const studentNames = Object.keys(plotData.student_attendance);
+                const datasets = [];
+                
+                // Create a dataset for each student
+                studentNames.forEach((student, index) => {
+                    const studentData = plotData.student_attendance[student];
+                    const presentData = [];
+                    
+                    // Convert status to numerical data (1 for Present, 0 for Absent/Unknown)
+                    plotData.dates.forEach((date, dateIndex) => {
+                        const statusIndex = studentData.dates.indexOf(date);
+                        if (statusIndex !== -1 && studentData.status[statusIndex] === 'Present') {
+                            presentData.push({x: dateIndex, y: 1});
+                        } else {
+                            presentData.push({x: dateIndex, y: 0});
+                        }
+                    });
+                    
+                    // Only add students who have some attendance data
+                    if (presentData.some(point => point.y === 1)) {
+                        datasets.push({
+                            label: student,
+                            data: presentData,
+                            backgroundColor: `hsl(${(index * 137.5) % 360}, 70%, 60%)`,
+                            borderColor: `hsl(${(index * 137.5) % 360}, 70%, 40%)`,
+                            pointRadius: 6,
+                            pointHoverRadius: 8,
+                            showLine: false
+                        });
+                    }
+                });
+                
+                attendancePlot = new Chart(ctx, {
+                    type: 'scatter',
+                    data: {
+                        datasets: datasets
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                type: 'category',
+                                labels: plotData.dates,
+                                title: {
+                                    display: true,
+                                    text: 'Date'
+                                }
+                            },
+                            y: {
+                                min: -0.5,
+                                max: 1.5,
+                                ticks: {
+                                    callback: function(value) {
+                                        return value === 1 ? 'Present' : (value === 0 ? 'Absent' : '');
+                                    }
+                                },
+                                title: {
+                                    display: true,
+                                    text: 'Attendance Status'
+                                }
+                            }
+                        },
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: 'Individual Student Attendance Pattern'
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const student = context.dataset.label;
+                                        const status = context.parsed.y === 1 ? 'Present' : 'Absent';
+                                        return `${student}: ${status}`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Load available dates
+        function loadAvailableDates() {
+            $.getJSON('/available_dates')
+                .done(function(dates) {
+                    availableDates = dates;
+                    populateDateSelector(dates);
+                })
+                .fail(function(xhr, status, error) {
+                    console.error('Error loading dates:', error);
+                    // Fallback: use only today
+                    const today = new Date().toISOString().split('T')[0];
+                    availableDates = [today];
+                    populateDateSelector([today]);
+                });
+        }
+
+        function populateDateSelector(dates) {
+            const dateSelector = $('#date-selector');
+            dateSelector.empty();
+            
+            if (dates.length === 0) {
+                dateSelector.append('<option value="">No dates available</option>');
+                return;
+            }
+            
+            dates.forEach(function(date) {
+                const dateObj = new Date(date + 'T00:00:00');
+                const displayText = dateObj.toLocaleDateString('en-US', { 
+                    weekday: 'short', 
+                    year: 'numeric', 
+                    month: 'short', 
+                    day: 'numeric' 
+                });
+                
+                // Mark today with special indicator
+                const today = new Date().toISOString().split('T')[0];
+                const finalDisplayText = (date === today) ? `📅 Today (${displayText})` : `📁 ${displayText}`;
+                
+                dateSelector.append(new Option(finalDisplayText, date));
+            });
+            
+            // Set to today if available, else most recent
+            const today = new Date().toISOString().split('T')[0];
+            if (dates.includes(today)) {
+                dateSelector.val(today);
+                currentDate = today;
+            } else if (dates.length > 0) {
+                dateSelector.val(dates[0]);
+                currentDate = dates[0];
+            }
+            
+            // Update display and load data
+            updateDateDisplay(currentDate);
+            loadAttendanceData(currentDate);
+            updateNavigationButtons();
+        }
+
+        // Navigate to previous day
+        $('#prev-day-btn').click(function() {
+            if (availableDates.length === 0) return;
+            
+            const currentIndex = availableDates.indexOf(currentDate);
+            if (currentIndex < availableDates.length - 1) {
+                const prevDate = availableDates[currentIndex + 1];
+                $('#date-selector').val(prevDate);
+                updateDateDisplay(prevDate);
+                loadAttendanceData(prevDate);
+            }
+        });
+
+        // Navigate to next day
+        $('#next-day-btn').click(function() {
+            if (availableDates.length === 0) return;
+            
+            const currentIndex = availableDates.indexOf(currentDate);
+            if (currentIndex > 0) {
+                const nextDate = availableDates[currentIndex - 1];
+                $('#date-selector').val(nextDate);
+                updateDateDisplay(nextDate);
+                loadAttendanceData(nextDate);
+            }
+        });
+
+        // Update date display
+        function updateDateDisplay(dateStr) {
+            const dateObj = new Date(dateStr + 'T00:00:00');
+            const displayText = dateObj.toLocaleDateString('en-US', options);
+            
+            // Check if it's today
+            const today = new Date().toISOString().split('T')[0];
+            const todayIndicator = (dateStr === today) ? ' (Today)' : ' (From CSV)';
+            
+            $('#current-date-display').html(`<strong>${displayText}${todayIndicator}</strong>`);
+            currentDate = dateStr;
+            
+            // Update data source info
+            updateDataSourceInfo(dateStr);
+            
+            // Update button states
+            updateNavigationButtons();
+        }
+
+        // Update data source information
+        function updateDataSourceInfo(dateStr) {
+            const today = new Date().toISOString().split('T')[0];
+            
+            if (dateStr === today) {
+                $('#data-source-text').html('<strong>Live Data:</strong> Showing real-time attendance from database');
+                $('#data-source-badge').removeClass('csv-badge').addClass('today-badge').text('Live Database');
+            } else {
+                $('#data-source-text').html('<strong>Archived Data:</strong> Showing attendance records from CSV file');
+                $('#data-source-badge').removeClass('today-badge').addClass('csv-badge').text('CSV Archive');
+            }
+        }
+
+        // Update navigation button states
+        function updateNavigationButtons() {
+            if (availableDates.length === 0) return;
+            
+            const currentIndex = availableDates.indexOf(currentDate);
+            
+            // Enable/disable previous button
+            if (currentIndex < availableDates.length - 1) {
+                $('#prev-day-btn').prop('disabled', false).removeClass('btn-light').addClass('btn-outline-primary');
+            } else {
+                $('#prev-day-btn').prop('disabled', true).removeClass('btn-outline-primary').addClass('btn-light');
+            }
+            
+            // Enable/disable next button
+            if (currentIndex > 0) {
+                $('#next-day-btn').prop('disabled', false).removeClass('btn-light').addClass('btn-outline-primary');
+            } else {
+                $('#next-day-btn').prop('disabled', true).removeClass('btn-outline-primary').addClass('btn-light');
+            }
+        }
+
+        // Load attendance data for the selected date
+        function loadAttendanceData(date) {
+            if (!date) return;
+            
+            $('#attendance-data').html(`
+                <tr>
+                    <td colspan="5" class="text-center py-5">
+                        <div class="spinner-border spinner-border-sm text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <span class="ms-2">Loading attendance data for ${date}...</span>
+                    </td>
+                </tr>
+            `);
+            
+            $.getJSON('/attendance/' + date)
+                .done(function(data) {
+                    updateAttendanceTable(data);
+                    updateLastRefreshedTime();
+                })
+                .fail(function(xhr, status, error) {
+                    console.error('Error loading attendance:', error);
+                    $('#attendance-data').html('<tr><td colspan="5" class="text-center py-5 text-danger">Error loading attendance data for ' + date + '</td></tr>');
+                    resetStats();
+                });
+        }
+        
+        // Update the attendance table with data
+        function updateAttendanceTable(data) {
+            let presentCount = 0;
+            let absentCount = 0;
+            let unknownCount = 0;
+            
+            let html = '';
+            
+            if (data.length === 0) {
+                html = '<tr><td colspan="5" class="text-center py-5">No attendance records for this date</td></tr>';
+            } else {
+                data.forEach(function(record) {
+                    // Determine status class
+                    let statusClass = '';
+                    switch(record.Status) {
+                        case 'Present':
+                            statusClass = 'present-status';
+                            presentCount++;
+                            break;
+                        case 'Absent':
+                            statusClass = 'absent-status';
+                            absentCount++;
+                            break;
+                        case 'Unknown':
+                            statusClass = 'unknown-status';
+                            unknownCount++;
+                            break;
+                    }
+                    
+                    // Determine available actions based on current status
+                    let actionButtons = '';
+                    const today = new Date().toISOString().split('T')[0];
+                    if (record.Status === 'Present') {
+                        actionButtons = '<span class="text-success"><i class="fas fa-check me-1"></i>Recorded</span>';
+                    } else if (currentDate === today) {
+                        // Only allow marking present for today
+                        actionButtons = `
+                            <div class="action-buttons">
+                                <button class="btn btn-success btn-action mark-present-btn" data-name="${record.Name}" title="Mark as Present">
+                                    <i class="fas fa-user-check"></i>
+                                </button>
+                            </div>
+                        `;
+                    } else {
+                        // For previous days, show read-only
+                        actionButtons = '<span class="text-muted"><i class="fas fa-lock me-1"></i>Read Only</span>';
+                    }
+                    
+                    html += '<tr data-status="' + record.Status + '">' +
+                        '<td class="student-name">' + record.Name + '</td>' +
+                        '<td><span class="' + statusClass + '">' + record.Status + '</span></td>' +
+                        '<td>' + (record.Time || '-') + '</td>' +
+                        '<td>' + (record.Date || '-') + '</td>' +
+                        '<td>' + actionButtons + '</td>' +
+                    '</tr>';
+                });
+            }
+            
+            $('#attendance-data').html(html);
+            $('#record-count').text(data.length + ' records');
+            
+            // Update stats
+            $('#present-count').text(presentCount);
+            $('#absent-count').text(absentCount);
+            $('#unknown-count').text(unknownCount);
+            $('#total-count').text(data.length);
+        }
+        
+        // Reset stats to zero
+        function resetStats() {
+            $('#present-count').text('0');
+            $('#absent-count').text('0');
+            $('#unknown-count').text('0');
+            $('#total-count').text('0');
+            $('#record-count').text('0 records');
+        }
+        
+        // Handle date selection change
+        $('#date-selector').change(function() {
+            const selectedDate = $(this).val();
+            updateDateDisplay(selectedDate);
+            loadAttendanceData(selectedDate);
+        });
+        
+        // Handle filter button clicks
+        $('.filter-buttons .btn').click(function() {
+            // Set active button
+            $('.filter-buttons .btn').removeClass('active btn-primary');
+            $('.filter-buttons .btn').addClass('btn-outline-primary');
+            $(this).removeClass('btn-outline-primary');
+            $(this).addClass('active btn-primary');
+            
+            const status = $(this).data('status');
+            
+            if (status === 'all') {
+                // Show all rows
+                $('#attendance-data tr').show();
+            } else {
+                // Hide all rows first
+                $('#attendance-data tr').hide();
+                
+                // Show rows with matching status
+                $('#attendance-data tr[data-status="' + status + '"]').show();
+            }
+        });
+        
+        // Download CSV button
+        $(document).on('click', '#download-csv-btn', function() {
+            const selectedDate = $('#date-selector').val();
+            if (selectedDate) {
+                window.location.href = '/download_csv/' + selectedDate;
+            } else {
+                alert('Please select a date first.');
+            }
+        });
+
+        // Refresh button
+        $(document).on('click', '#refresh-btn', function() {
+            refreshData();
+        });
+
+        // Plot type buttons
+        $(document).on('click', '.plot-type-btn', function() {
+            $('.plot-type-btn').removeClass('active');
+            $(this).addClass('active');
+            currentPlotType = $(this).data('plot-type');
+            loadAttendancePlot();
+        });
+
+        // Refresh plot button
+        $(document).on('click', '#refresh-plot-btn', function() {
+            loadAttendancePlot();
+            // Show refresh feedback
+            const $btn = $('#refresh-plot-btn');
+            const originalHtml = $btn.html();
+            $btn.html('<i class="fas fa-spinner fa-spin"></i> Refreshing');
+            setTimeout(() => {
+                $btn.html(originalHtml);
+            }, 1000);
+        });
+
+        // Global refresh function
+        function refreshData() {
+            const selectedDate = $('#date-selector').val();
+            loadAttendanceData(selectedDate);
+            checkSystemStatus();
+            updateServerTime();
+            
+            // Show refresh feedback
+            const $btn = $('#refresh-btn');
+            const originalHtml = $btn.html();
+            $btn.html('<i class="fas fa-spinner fa-spin"></i>');
+            setTimeout(() => {
+                $btn.html(originalHtml);
+            }, 1000);
+        }
+
+        // Mark present button (only for today)
+        $(document).on('click', '.mark-present-btn', function() {
+            const studentName = $(this).data('name');
+            const selectedDate = $('#date-selector').val();
+            const today = new Date().toISOString().split('T')[0];
+            
+            if (selectedDate !== today) {
+                alert('You can only mark attendance for today.');
+                return;
+            }
+            
+            if (!selectedDate) {
+                alert('Please select a date first.');
+                return;
+            }
+            
+            if (confirm(`Mark ${studentName} as present for ${selectedDate}?`)) {
+                $.ajax({
+                    url: '/mark_attendance',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        name: studentName,
+                        status: 'Present',
+                        date: selectedDate
+                    }),
+                    success: function(response) {
+                        if (response.success) {
+                            loadAttendanceData(selectedDate);
+                            loadAttendancePlot(); // Refresh the plot
+                        } else {
+                            alert('Error: ' + (response.error || 'Unknown error'));
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        let errorMsg = 'Error marking student as present';
+                        try {
+                            const response = JSON.parse(xhr.responseText);
+                            errorMsg = response.error || errorMsg;
+                        } catch (e) {
+                            errorMsg += ': ' + error;
+                        }
+                        alert(errorMsg);
+                    }
+                });
+            }
+        });
+        
+        // Initialize everything
+        checkSystemStatus();
+        loadAvailableDates();
+        loadAttendancePlot();
+        updateServerTime();
+        updateLastRefreshedTime();
+
+        // Update server time every second
+        setInterval(updateServerTime, 1000);
+
+        // Auto-refresh every 30 seconds if on today's date
+        setInterval(function() {
+            const today = new Date().toISOString().split('T')[0];
+            if (currentDate === today) {
+                loadAttendanceData(currentDate);
+                checkSystemStatus();
+            }
+        }, 30000);
+    });
+    </script>
+</body>
+</html>
